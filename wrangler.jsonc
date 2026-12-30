@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "draft-bdn",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Valida data/cartas.csv antes de cada arranque o publicación. Si algo no cierra, frena.
+  "build": { "command": "node scripts/cartas.mjs", "watch_dir": "data" },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "SALAS", "class_name": "Sala" }] },
+  // new_sqlite_classes es obligatorio en el plan gratuito.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }]
+}

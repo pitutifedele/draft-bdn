@@ -1,0 +1,17 @@
+{
+  "name": "draft-bdn-copa-de-navidad",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cartas": "node scripts/cartas.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/logica.test.mjs",
+    "balance": "node scripts/balance.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0",
+    "ws": "^8.23.4"
+  }
+}
