@@ -154,9 +154,12 @@ function dibujarSala() {
     return h("li", null, h("i"), h("span", null, j.apodo), nota && h("small", null, nota),
       soy && j.id !== est.yo && h("button", { onclick: () => confirm(`¿Sacar a ${j.apodo} de la sala?`) && mandar({ t: "sacar", id: j.id }), "aria-label": `Sacar a ${j.apodo}` }, "Sacar"));
   }));
-  pon(".pie", [soy, n], () => [
-    soy ? h("button", { cls: "btn", disabled: n < est.cupo, onclick: () => mandar({ t: "iniciar" }) }, n < est.cupo ? `Faltan ${est.cupo - n} para empezar` : "Empezar el draft")
-        : h("p", null, n < est.cupo ? `Faltan ${est.cupo - n} para empezar.` : "¡Están los ocho! Empieza cuando el anfitrión lo decida."),
+  const linea = est.jugadores.filter((j) => j.conectado).length, listo = linea >= est.minimo, vacios = est.cupo - n;
+  const cpu = vacios === 0 ? "" : vacios === 1 ? "La CPU completa el lugar que falta." : `La CPU completa los ${vacios} lugares que faltan.`;
+  pon(".pie", [soy, n, listo], () => [
+    listo && cpu && h("p", { cls: "nota" }, cpu),
+    soy ? h("button", { cls: "btn", disabled: !listo, onclick: () => mandar({ t: "iniciar" }) }, listo ? "Empezar el draft" : "Falta al menos una persona más")
+        : h("p", null, listo ? "Empieza cuando el anfitrión lo decida." : "Falta al menos una persona más conectada."),
     h("button", { cls: "link", onclick: () => { if (confirm("¿Salir de la sala? Tu lugar queda libre.")) { mandar({ t: "salir" }); salir(); } } }, "Salir de la sala")]);
 }
 
@@ -300,7 +303,7 @@ function dibujarCampeon() {
   });
   for (const b of app.querySelectorAll(".campeon .cruce")) b.disabled = true;
   const soy = est.anfitrion === est.yo;
-  pon(".pie", soy, () => soy ? h("button", { cls: "btn", onclick: () => mandar({ t: "revancha" }) }, "Jugar otra copa") : h("p", { cls: "nota" }, "El anfitrión puede armar otra copa con los mismos equipos."));
+  pon(".pie", soy, () => soy ? h("button", { cls: "btn", onclick: () => mandar({ t: "revancha" }) }, "Jugar otra copa") : h("p", { cls: "nota" }, "El anfitrión puede armar otra copa con las mismas personas."));
 }
 
 function dibujar() {

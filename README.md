@@ -1,6 +1,7 @@
 # Draft BDN · Copa de Navidad
 
-Juego web multijugador para ocho celulares: sala privada, draft simultáneo y mundialito.
+Juego web multijugador para 2 a 8 celulares: sala privada, draft simultáneo y mundialito.
+Siempre juegan ocho equipos: la CPU completa los lugares vacíos.
 Funciona con Cloudflare Workers + Durable Objects (una instancia por sala) y archivos estáticos.
 
 ## Publicarlo gratis (unos 5 minutos, desde una computadora)

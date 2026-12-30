@@ -1,8 +1,10 @@
 // Reglas del juego, sin red ni almacenamiento: recibe estado, hora y azar.
 import { simular, escala, TIEMPOS } from "./simulador.js";
 
-export const CUPO = 8, RONDAS = 5, MANO = 5, CAMPO = 4;
+export const CUPO = 8, MINIMO = 2, RONDAS = 5, MANO = 5, CAMPO = 4;
 export const MS_RONDA = 30000, MS_SORTEO = 9000, MS_PAUSA = 7000, MS_ANFITRION = 45000;
+// Equipos que completan los lugares vacíos. "CPU" adelante para que nadie los confunda con una persona.
+const CPUS = ["CPU Renos", "CPU Trineo", "CPU Turrón", "CPU Sidra", "CPU Muérdago", "CPU Pesebre", "CPU Pan Dulce", "CPU Garrapiñada"];
 export const ETAPAS = ["Cuartos de final", "Semifinales", "Final"];
 
 export const normalizar = (s) =>
@@ -122,7 +124,11 @@ export function crearJuego(cartas, azar) {
   function iniciar(e, pid, ahora) {
     if (e.fase !== "sala") return "La copa ya empezó.";
     if (pid !== e.anfitrion) return "Solo el anfitrión puede iniciar.";
-    if (e.jugadores.length !== CUPO) return "Tienen que estar los ocho.";
+    if (e.jugadores.length < MINIMO) return "Tienen que ser al menos dos.";
+    const usados = new Set(e.jugadores.map((j) => normalizar(j.apodo)));
+    const nombres = mezclar(CPUS.filter((n) => !usados.has(normalizar(n))));
+    for (let i = 0; e.jugadores.length < CUPO; i++)
+      e.jugadores.push({ id: "cpu" + i, token: null, cpu: true, apodo: nombres[i] ?? `CPU ${i + 1}`, plantel: [], eligio: false });
     e.fase = "draft"; e.ronda = 0;
     abrirRonda(e, ahora);
     return null;
@@ -135,6 +141,13 @@ export function crearJuego(cartas, azar) {
       const mano = (e.manos[j.id] = []);
       while (mano.length < MANO) { const c = robar(e, j, mano, usadas); if (!c) break; mano.push({ id: c.id, tomada: false, antes: null }); }
     }
+    // La CPU ficha antes de que se muestren las manos: nunca le saca a nadie una carta que ya vio.
+    // Mira dos cartas de su mano y se queda con la de mejor media.
+    for (const j of mezclar(e.jugadores)) if (j.cpu) {
+      const op = mezclar(e.manos[j.id].filter((s) => !s.tomada)).slice(0, 2).map((s) => porId.get(s.id));
+      fichar(e, j, op.reduce((a, b) => (b.media > a.media ? b : a)).id);
+    }
+    for (const j of e.jugadores) if (!j.cpu) e.manos[j.id] = e.manos[j.id].filter((s) => !s.tomada).map((s) => ({ ...s, antes: null }));
   }
   // Todo el método es síncrono: dentro del Durable Object nadie puede intercalarse.
   function elegir(e, pid, ronda, cartaId, ahora) {
@@ -200,6 +213,7 @@ export function crearJuego(cartas, azar) {
     if (e.fase !== "campeon") return "Todavía no terminó la copa.";
     if (pid !== e.anfitrion) return "Solo el anfitrión puede armar la revancha.";
     e.fase = "sala"; e.ronda = 0; e.torneo = null; e.campeon = null;
+    e.jugadores = e.jugadores.filter((j) => !j.cpu);
     for (const j of e.jugadores) { j.plantel = []; j.eligio = false; }
     return null;
   }
@@ -241,9 +255,9 @@ export function crearJuego(cartas, azar) {
   }
   function vista(e, pid, ahora, conectados = new Set()) {
     const v = {
-      t: "estado", ahora, codigo: e.codigo, fase: e.fase, yo: pid, anfitrion: e.anfitrion, cupo: CUPO,
+      t: "estado", ahora, codigo: e.codigo, fase: e.fase, yo: pid, anfitrion: e.anfitrion, cupo: CUPO, minimo: MINIMO,
       jugadores: e.jugadores.map((j) => ({
-        id: j.id, apodo: j.apodo, conectado: conectados.has(j.id), eligio: e.fase === "draft" && j.eligio,
+        id: j.id, apodo: j.apodo, cpu: Boolean(j.cpu), conectado: Boolean(j.cpu) || conectados.has(j.id), eligio: e.fase === "draft" && j.eligio,
         // Los planteles ajenos se muestran recién al terminar el draft.
         plantel: e.fase === "draft" && j.id !== pid ? null : j.plantel.map(publica),
       })),

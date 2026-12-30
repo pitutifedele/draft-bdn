@@ -97,7 +97,7 @@ test("sala: apodos únicos, cupo de ocho y solo inicia el anfitrión", () => {
   assert.equal(j.entrar(e, "a", "t", "Ramón"), null);
   for (const m of ["ramon", " RAMÓN ", "Ra", "R"].slice(0, 2).concat("x", "", null, "a".repeat(17))) assert.ok(j.entrar(e, "z", "t", m), String(m));
   for (let i = 0; i < 6; i++) j.entrar(e, "q" + i, "t", "Eq " + i);
-  assert.ok(j.iniciar(e, "a", 0)); assert.equal(j.entrar(e, "h", "t", "Octavo"), null);
+  assert.equal(j.entrar(e, "h", "t", "Octavo"), null);
   assert.ok(j.entrar(e, "n", "t", "Noveno")); assert.ok(j.iniciar(e, "h", 0)); assert.equal(j.iniciar(e, "a", 0), null);
 });
 
@@ -143,4 +143,26 @@ test("penales: siempre hay ganador y no hay remates de más", () => {
     const [a, b] = l.penales.goles; assert.notEqual(a, b); assert.ok(l.penales.tiros.length <= TIEMPOS.maxPenales);
   }
   assert.ok(n > 2000);
+});
+
+test("de 2 a 8 personas: la CPU completa los ocho equipos sin sacarle cartas a nadie", () => {
+  const solo = crearJuego(CARTAS, semilla(1)), x = solo.nuevo("X"); solo.entrar(x, "p0", "t", "Solo"); assert.ok(solo.iniciar(x, "p0", 0));
+  for (let n = 2; n <= 8; n++) for (let s = 1; s <= 150; s++) {
+    const r = semilla(s * 10 + n), j = crearJuego(CARTAS, r), e = j.nuevo("X");
+    for (let i = 0; i < n; i++) j.entrar(e, "p" + i, "t" + i, i ? "Eq " + i : "cpu renos");
+    assert.equal(j.iniciar(e, "p0", 0), null);
+    assert.equal(e.jugadores.length, 8); assert.equal(e.jugadores.filter((q) => q.cpu).length, 8 - n);
+    assert.equal(new Set(e.jugadores.map((q) => q.apodo.toLowerCase())).size, 8);
+    while (e.fase === "draft") {
+      const ronda = e.ronda;
+      for (let i = 0; i < n; i++) {
+        const mano = e.manos["p" + i]; if (!i) assert.ok(mano.length && mano.every((c) => !c.antes && !c.tomada), "mano limpia al abrir");
+        if (s % 3 || i) assert.equal(j.elegir(e, "p" + i, ronda, al(mano.filter((c) => !c.tomada), r).id, 1), null);
+      }
+      if (e.fase === "draft" && e.ronda === ronda) j.avanzar(e, e.limite);
+    }
+    validar(j, e); while (e.fase === "copa") j.avanzar(e, e.torneo.fin);
+    assert.equal(e.torneo.partidos.length, 7);
+    assert.equal(j.revancha(e, "p0"), null); assert.equal(e.jugadores.length, n);
+  }
 });

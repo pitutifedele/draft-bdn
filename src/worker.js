@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { CARTAS } from "./cartas.gen.js";
-import { crearJuego, MS_ANFITRION } from "./juego.js";
+import { crearJuego, MINIMO, MS_ANFITRION } from "./juego.js";
 
 const LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sin 0/O ni 1/I/L
 const VIDA = 3 * 60 * 60 * 1000; // una sala sin actividad se borra a las 3 horas
@@ -152,7 +152,7 @@ export class Sala extends DurableObject {
     let cambio = this.j.avanzar(this.e, ahora);
     let error = null;
     if (m.t === "elegir") error = this.j.elegir(this.e, yo, m.ronda, m.carta, ahora);
-    else if (m.t === "iniciar") error = this.j.iniciar(this.e, yo, ahora);
+    else if (m.t === "iniciar") error = this.e.fase === "sala" && this.conectados().size < MINIMO ? "Tiene que haber al menos dos personas conectadas." : this.j.iniciar(this.e, yo, ahora);
     else if (m.t === "revancha") error = this.j.revancha(this.e, yo);
     else if (m.t === "salir" && this.e.fase === "sala") this.j.sacar(this.e, yo);
     else if (m.t === "sacar" && this.e.fase === "sala" && yo === this.e.anfitrion && m.id !== yo) this.j.sacar(this.e, m.id);
